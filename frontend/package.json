@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "approve": "^0.0.12",
+    "esbuild": "^0.28.2",
     "i18next": "^27.2.16",
     "lucide-react": "^0.454.0",
     "react": "^18.3.1",
