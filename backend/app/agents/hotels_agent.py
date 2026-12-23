@@ -10,6 +10,8 @@ logger = logging.getLogger(__name__)
 async def hotels_agent_node(state: TripState) -> TripState:
     """Specialized agent for accommodation and hotel recommendations."""
     destination = state.get("destination") or "the destination"
+    start_date = state.get("start_date") or "Flexible"
+    end_date = state.get("end_date") or "Flexible"
     budget = state.get("budget_usd")
     preferences = ", ".join(state.get("preferences") or []) or "balanced comfort and location"
     travelers = state.get("travelers", 1)
@@ -21,7 +23,8 @@ async def hotels_agent_node(state: TripState) -> TripState:
     prompt = (
         f"You are the Hotels & Accommodation Specialist Agent for TripMate AI.\n"
         f"Destination: {destination} | Travelers: {travelers}\n"
-        f"Total Budget (USD): {budget if budget is not None else 'Flexible'}\n"
+        f"Check-in: {start_date} | Check-out: {end_date}\n"
+        f"Total Budget: {budget if budget is not None else 'Flexible'}\n"
         f"Preferences: {preferences}\n"
         f"User Request: {state.get('user_request', '')}\n\n"
         f"Tavily Web Research: {web_data}\n\n"

@@ -32,6 +32,24 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 FRONTEND_DIST_DIR = BASE_DIR / "frontend" / "dist"
 PROFILE_FILE = BASE_DIR / "backend" / "data" / "profile.json"
+SESSIONS_FILE = BASE_DIR / "backend" / "data" / "sessions.json"
+
+
+def _load_sessions() -> dict[str, ThreadSummary]:
+    if SESSIONS_FILE.exists():
+        try:
+            raw = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                return {k: ThreadSummary(**v) for k, v in raw.items()}
+        except Exception as exc:
+            logger.warning("Failed to load sessions.json: %s", exc)
+    return {}
+
+
+def _save_sessions(sessions: dict[str, ThreadSummary]) -> None:
+    SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    payload = {k: v.model_dump() for k, v in sessions.items()}
+    SESSIONS_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
 def _load_profile() -> UserProfile:
@@ -51,7 +69,7 @@ def _save_profile(profile: UserProfile) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize checkpointer, session store, and compiled LangGraph workflow on startup."""
-    app.state.sessions = {}
+    app.state.sessions = _load_sessions()
     async with get_checkpointer() as checkpointer:
         app.state.checkpointer = checkpointer
         app.state.graph = build_trip_graph(checkpointer=checkpointer)
@@ -223,6 +241,7 @@ async def plan_trip(request: TripPlanRequest):
             budget_usd=request.budget_usd,
             updated_at=datetime.now(timezone.utc).isoformat(),
         )
+        _save_sessions(app.state.sessions)
         return TripPlanResponse(
             thread_id=thread_id,
             reply=result.get("final_response", "No response generated."),

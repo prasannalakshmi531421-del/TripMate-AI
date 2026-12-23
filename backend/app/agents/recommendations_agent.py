@@ -10,6 +10,8 @@ logger = logging.getLogger(__name__)
 async def recommendations_agent_node(state: TripState) -> TripState:
     """Specialized agent for local recommendations, dining, safety, and hidden gems."""
     destination = state.get("destination") or "the destination"
+    start_date = state.get("start_date") or "Flexible"
+    end_date = state.get("end_date") or "Flexible"
     preferences = ", ".join(state.get("preferences") or []) or "local food, culture, hidden gems"
 
     query = f"local food hidden gems travel tips safety {destination} {preferences}"
@@ -19,6 +21,7 @@ async def recommendations_agent_node(state: TripState) -> TripState:
     prompt = (
         f"You are the Local Recommendations Agent for TripMate AI.\n"
         f"Destination: {destination}\n"
+        f"Dates: {start_date} to {end_date}\n"
         f"Preferences: {preferences}\n"
         f"User Request: {state.get('user_request', '')}\n\n"
         f"Tavily Web Research: {web_data}\n\n"

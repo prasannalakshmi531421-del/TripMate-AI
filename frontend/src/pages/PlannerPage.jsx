@@ -26,6 +26,7 @@ const TRAVEL_STYLES = [
 
 export default function PlannerPage({
   prefillDestination = "",
+  restoredTrip = null,
   threadId,
   setThreadId,
   setMessages,
@@ -53,6 +54,20 @@ export default function PlannerPage({
   useEffect(() => {
     if (prefillDestination) setDestination(prefillDestination);
   }, [prefillDestination]);
+
+  useEffect(() => {
+    if (!restoredTrip) return;
+    if (restoredTrip.origin !== undefined && restoredTrip.origin !== null) {
+      setOrigin(restoredTrip.origin);
+    }
+    if (restoredTrip.destination) setDestination(restoredTrip.destination);
+    if (restoredTrip.start_date) setStartDate(restoredTrip.start_date);
+    if (restoredTrip.end_date) setEndDate(restoredTrip.end_date);
+    if (restoredTrip.travelers) setTravelers(restoredTrip.travelers);
+    if (restoredTrip.budget_usd !== undefined && restoredTrip.budget_usd !== null) {
+      setBudgetAmount(String(restoredTrip.budget_usd));
+    }
+  }, [restoredTrip]);
 
   const resultSections = [
     { id: "overview", label: t("planner.tabs.overview"), icon: Sparkles },

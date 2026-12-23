@@ -28,11 +28,11 @@ export default function MyTripsPage({ onRestoreThread, currency = "INR" }) {
     fetchThreads();
   }, []);
 
-  const handleRestore = async (threadId) => {
-    setRestoringId(threadId);
+  const handleRestore = async (trip) => {
+    setRestoringId(trip.thread_id);
     try {
-      const data = await getThread(threadId);
-      onRestoreThread(data);
+      const data = await getThread(trip.thread_id);
+      onRestoreThread(data, trip);
     } catch (err) {
       setError(err.message || "Failed to restore trip session.");
     } finally {
@@ -110,7 +110,7 @@ export default function MyTripsPage({ onRestoreThread, currency = "INR" }) {
                   {new Date(trip.updated_at).toLocaleString()}
                 </span>
                 <button
-                  onClick={() => handleRestore(trip.thread_id)}
+                  onClick={() => handleRestore(trip)}
                   disabled={restoringId === trip.thread_id}
                   className="rounded-xl bg-[#C77B55] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#b56a45] disabled:opacity-60"
                 >

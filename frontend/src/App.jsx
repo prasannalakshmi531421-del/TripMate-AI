@@ -31,6 +31,7 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [prefillDestination, setPrefillDestination] = useState("");
+  const [restoredTrip, setRestoredTrip] = useState(null);
 
   const [profile, setProfile] = useState(() => {
     try {
@@ -111,13 +112,16 @@ export default function App() {
     setActivePage("planner");
   };
 
-  const handleRestoreThread = (data) => {
+  const handleRestoreThread = (data, tripMeta = null) => {
     setThreadId(data.thread_id);
     const msgs = data.messages || [];
     setMessages(msgs);
     setAgentOutputs(data.agent_outputs || {});
     const lastAi = [...msgs].reverse().find((m) => m.role !== "human");
     setLatestReply(lastAi ? lastAi.content : "");
+    if (tripMeta) {
+      setRestoredTrip({ ...tripMeta, _restoredAt: Date.now() });
+    }
     setActivePage("planner");
   };
 
@@ -156,6 +160,7 @@ export default function App() {
           {activePage === "planner" && (
             <PlannerPage
               prefillDestination={prefillDestination}
+              restoredTrip={restoredTrip}
               threadId={threadId}
               setThreadId={setThreadId}
               setMessages={setMessages}
