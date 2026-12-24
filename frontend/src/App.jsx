@@ -10,6 +10,8 @@ import ExplorePage from "./pages/ExplorePage";
 import MyTripsPage from "./pages/MyTripsPage";
 import PlannerPage from "./pages/PlannerPage";
 import SettingsPage from "./pages/SettingsPage";
+import SplashScreen from "./components/SplashScreen";
+import ThemeToggle from "./components/ThemeToggle";
 
 const DEFAULT_PROFILE = {
   full_name: "Explorer",
@@ -27,6 +29,11 @@ const DEFAULT_PROFILE = {
 
 export default function App() {
   const { i18n } = useTranslation();
+  const [showSplash, setShowSplash] = useState(true);
+  const [themePreference, setThemePreference] = useState(() =>
+    localStorage.getItem("tripmate_theme") || "system"
+  );
+  const [resolvedTheme, setResolvedTheme] = useState("light");
   const [activePage, setActivePage] = useState("dashboard");
   const [apiOnline, setApiOnline] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -52,6 +59,21 @@ export default function App() {
   const [agentOutputs, setAgentOutputs] = useState({});
   const [latestReply, setLatestReply] = useState("");
   const [recentTrips, setRecentTrips] = useState([]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const resolve = () => {
+      const resolved =
+        themePreference === "system" ? (media.matches ? "dark" : "light") : themePreference;
+      setResolvedTheme(resolved);
+      document.documentElement.classList.toggle("dark", resolved === "dark");
+      document.documentElement.style.colorScheme = resolved;
+    };
+    resolve();
+    media.addEventListener("change", resolve);
+    localStorage.setItem("tripmate_theme", themePreference);
+    return () => media.removeEventListener("change", resolve);
+  }, [themePreference]);
 
   useEffect(() => {
     getProfile()
@@ -112,6 +134,10 @@ export default function App() {
     setActivePage("planner");
   };
 
+  const handleThemeChange = (preference) => {
+    setThemePreference(preference);
+  };
+
   const handleRestoreThread = (data, tripMeta = null) => {
     setThreadId(data.thread_id);
     const msgs = data.messages || [];
@@ -126,7 +152,9 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8F3EA] text-[#513A2E]">
+    <>
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+      <div className="flex min-h-screen bg-[#F8F3EA] text-[#513A2E]">
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
@@ -140,6 +168,8 @@ export default function App() {
           onOpenMobileMenu={() => setMobileOpen(true)}
           profile={profile}
           onChangeLanguage={handleChangeLanguage}
+          themePreference={themePreference}
+          onThemeChange={handleThemeChange}
           onNavigate={setActivePage}
           notifications={notifications}
           onMarkAllRead={() =>
@@ -192,6 +222,8 @@ export default function App() {
               setMessages={setMessages}
               setAgentOutputs={setAgentOutputs}
               setLatestReply={setLatestReply}
+              preferredLanguage={profile.preferred_language || "en"}
+              preferredCurrency={profile.preferred_currency || "INR"}
             />
           )}
 
@@ -209,10 +241,21 @@ export default function App() {
               onSaveProfile={handleSaveProfile}
               onChangeLanguage={handleChangeLanguage}
               apiOnline={apiOnline}
+              themeControl={
+                <ThemeToggle
+                  preference={themePreference}
+                  onChange={handleThemeChange}
+                  compact
+                />
+              }
+              themePreference={themePreference}
+              onThemeChange={handleThemeChange}
+              resolvedTheme={resolvedTheme}
             />
           )}
         </main>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

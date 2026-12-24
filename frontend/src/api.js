@@ -1,4 +1,8 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const defaultApiUrl = import.meta.env.DEV
+  ? ""
+  : "https://tripmate-ai-hj9k.onrender.com";
+const API_BASE = (configuredApiUrl || defaultApiUrl).replace(/\/+$/, "");
 
 export async function checkHealth() {
   const res = await fetch(`${API_BASE}/health`);

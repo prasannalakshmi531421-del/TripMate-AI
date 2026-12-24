@@ -37,7 +37,7 @@ export default function PlannerPage({
   currency = "INR",
   defaultBudget = 150000,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState(prefillDestination);
   const [startDate, setStartDate] = useState("");
@@ -112,7 +112,10 @@ export default function PlannerPage({
         start_date: startDate || null,
         end_date: endDate || null,
         travelers: Number(travelers) || 1,
-        budget_usd: budgetAmount ? Number(budgetAmount) : null,
+        budget_usd: currency === "USD" ? Number(budgetAmount) : null,
+        budget_inr: currency === "INR" ? Number(budgetAmount) : null,
+        preferred_language: i18n.language || "en",
+        preferred_currency: currency,
         preferences: prefsList,
       });
 

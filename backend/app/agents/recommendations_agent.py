@@ -13,6 +13,7 @@ async def recommendations_agent_node(state: TripState) -> TripState:
     start_date = state.get("start_date") or "Flexible"
     end_date = state.get("end_date") or "Flexible"
     preferences = ", ".join(state.get("preferences") or []) or "local food, culture, hidden gems"
+    language = state.get("preferred_language") or "en"
 
     query = f"local food hidden gems travel tips safety {destination} {preferences}"
     web_data = await search_travel_info(query, max_results=4)
@@ -23,6 +24,7 @@ async def recommendations_agent_node(state: TripState) -> TripState:
         f"Destination: {destination}\n"
         f"Dates: {start_date} to {end_date}\n"
         f"Preferences: {preferences}\n"
+        f"Respond in language code: {language}\n"
         f"User Request: {state.get('user_request', '')}\n\n"
         f"Tavily Web Research: {web_data}\n\n"
         "Provide curated recommendations for: must-try local dishes & restaurants, "

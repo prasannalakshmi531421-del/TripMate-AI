@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bell, Briefcase, ChevronDown, Globe, Menu, Settings, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import ThemeToggle from "./ThemeToggle";
 
 const LANGS = [
   { code: "en", label: "English" },
@@ -15,6 +16,8 @@ export default function TopBar({
   onNavigate,
   notifications,
   onMarkAllRead,
+  themePreference,
+  onThemeChange,
 }) {
   const { t, i18n } = useTranslation();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -48,6 +51,9 @@ export default function TopBar({
       </div>
 
       <div className="relative flex items-center gap-3">
+        <div className="hidden xl:block">
+          <ThemeToggle preference={themePreference} onChange={onThemeChange} compact />
+        </div>
         {/* Notifications Button & Popover */}
         <div className="relative">
           <button

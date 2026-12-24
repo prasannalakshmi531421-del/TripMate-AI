@@ -28,8 +28,10 @@ async def supervisor_node(state: TripState) -> TripState:
     prompt = (
         f"User Request: {state.get('user_request', '')}\n\n"
         f"Below are the findings from your specialized travel agents:\n\n{sections}\n\n"
-        "Synthesize these into a cohesive, friendly, well-organized travel plan response "
-        "with clear headings. Preserve key numbers, flight/hotel details, and actionable tips."
+        "Synthesize these into one cohesive, structured travel plan with clear headings for: "
+        "1) Flight Research, 2) Hotel Research, 3) Daily Itinerary, 4) Budget Breakdown, and 5) Recommendations. "
+        "Preserve key numbers, sources, and actionable tips. Handle any missing information clearly, "
+        "and never invent flight availability, hotel availability, or confirmed prices."
     )
 
     try:
@@ -46,8 +48,18 @@ async def supervisor_node(state: TripState) -> TripState:
             "Here are the compiled results from the TripMate AI agents:\n\n" + sections
         )
 
+    final_plan = {
+        "flights": outputs.get("flights") or {},
+        "hotels": outputs.get("hotels") or {},
+        "itinerary": outputs.get("itinerary") or {},
+        "budget": outputs.get("budget") or {},
+        "recommendations": outputs.get("recommendations") or {},
+        "summary": final_text,
+    }
+
     return {
         "next_agent": "FINISH",
+        "final_plan": final_plan,
         "final_response": final_text,
         "messages": [AIMessage(content=final_text)],
     }

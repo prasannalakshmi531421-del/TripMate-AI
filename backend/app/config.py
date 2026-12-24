@@ -1,5 +1,10 @@
 from functools import lru_cache
+from pathlib import Path
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
@@ -10,6 +15,7 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
     log_level: str = "INFO"
+    cors_origins: str = "*"
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
@@ -19,10 +25,13 @@ class Settings(BaseSettings):
 
     tavily_api_key: str = ""
 
-    postgres_uri: str = "postgresql://postgres:postgres@localhost:5432/tripmate_ai"
+    postgres_uri: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URI"),
+    )
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )

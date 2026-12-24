@@ -84,9 +84,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+cors_origins = [
+    origin.strip()
+    for origin in settings.cors_origins.split(",")
+    if origin.strip()
+] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -119,14 +125,14 @@ async def services_health():
     results = {}
 
     # 1. Groq LLM
-    if not settings.groq_api_key:
+    if not settings.groq_api_key.strip():
         results["groq"] = "Missing API key"
     else:
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 r = await client.get(
                     "https://api.groq.com/openai/v1/models",
-                    headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                    headers={"Authorization": f"Bearer {settings.groq_api_key.strip()}"},
                 )
             if r.status_code == 200:
                 results["groq"] = "Connected"
@@ -138,13 +144,16 @@ async def services_health():
             results["groq"] = "Service unavailable"
 
     # 2. AviationStack
-    if not settings.aviationstack_api_key:
+    if not settings.aviationstack_api_key.strip():
         results["aviationstack"] = "Missing API key"
     else:
         try:
             url = f"{settings.aviationstack_base_url.rstrip('/')}/flights"
             async with httpx.AsyncClient(timeout=8.0) as client:
-                r = await client.get(url, params={"access_key": settings.aviationstack_api_key, "limit": 1})
+                r = await client.get(
+                    url,
+                    params={"access_key": settings.aviationstack_api_key.strip(), "limit": 1},
+                )
             data = r.json() if r.status_code == 200 else {}
             if r.status_code == 200 and "error" not in data:
                 results["aviationstack"] = "Connected"
@@ -156,12 +165,14 @@ async def services_health():
             results["aviationstack"] = "Service unavailable"
 
     # 3. Tavily
-    if not settings.tavily_api_key:
+    if not settings.tavily_api_key.strip():
         results["tavily"] = "Missing API key"
     else:
         try:
             def _ping_tavily():
-                TavilyClient(api_key=settings.tavily_api_key).search(query="test", max_results=1)
+                TavilyClient(api_key=settings.tavily_api_key.strip()).search(
+                    query="test", max_results=1
+                )
             await asyncio.to_thread(_ping_tavily)
             results["tavily"] = "Connected"
         except Exception as exc:
@@ -173,10 +184,22 @@ async def services_health():
 
     # 4. PostgreSQL Checkpointer
     cp_name = type(app.state.checkpointer).__name__
-    results["postgresql"] = "Connected" if cp_name == "AsyncPostgresSaver" else "Service unavailable (using MemorySaver fallback)"
+    if cp_name == "AsyncPostgresSaver":
+        results["postgresql"] = "Connected"
+    elif settings.postgres_uri and settings.postgres_uri.strip():
+        results["postgresql"] = "Unavailable (using MemorySaver fallback)"
+    else:
+        results["postgresql"] = "Not configured (using MemorySaver fallback)"
 
     return {
-        "env_file_expected": "backend/.env (when running uvicorn from backend/)",
+        "env_file_expected": "backend/.env for local development; Render service environment in production",
+        "configuration": {
+            "groq_api_key_configured": bool(settings.groq_api_key.strip()),
+            "aviationstack_api_key_configured": bool(settings.aviationstack_api_key.strip()),
+            "tavily_api_key_configured": bool(settings.tavily_api_key.strip()),
+            "database_url_configured": bool(settings.postgres_uri and settings.postgres_uri.strip()),
+            "cors_origins_restricted": "*" not in cors_origins,
+        },
         "services": results,
     }
 
@@ -206,21 +229,40 @@ async def currency_rate(
 @app.post("/api/plan", response_model=TripPlanResponse)
 async def plan_trip(request: TripPlanRequest):
     """Run or continue a multi-agent travel planning session."""
+    if not settings.groq_api_key.strip():
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is not configured: GROQ_API_KEY is missing.",
+        )
+
     thread_id = request.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
+
+    previous_state = {}
+    if request.thread_id:
+        try:
+            snapshot = await app.state.graph.aget_state(config)
+            previous_state = snapshot.values if snapshot else {}
+        except Exception as exc:
+            logger.warning("Could not restore state for thread %s: %s", thread_id, exc)
+
+    budget_inr = request.budget_inr
+    if budget_inr is None:
+        budget_inr = previous_state.get("budget_inr")
 
     initial_state = {
         "messages": [HumanMessage(content=request.message)],
         "user_request": request.message,
-        "origin": request.origin,
-        "destination": request.destination,
-        "start_date": request.start_date,
-        "end_date": request.end_date,
-        "travelers": request.travelers or 1,
-        "budget_usd": request.budget_usd,
-        "preferences": request.preferences or [],
-        "completed_agents": [],
-        "agent_outputs": {},
+        "origin": request.origin or previous_state.get("origin"),
+        "destination": request.destination or previous_state.get("destination"),
+        "start_date": request.start_date or previous_state.get("start_date"),
+        "end_date": request.end_date or previous_state.get("end_date"),
+        "travelers": request.travelers or previous_state.get("travelers", 1),
+        "budget_usd": request.budget_usd or previous_state.get("budget_usd"),
+        "budget_inr": budget_inr,
+        "preferred_language": request.preferred_language,
+        "preferred_currency": request.preferred_currency,
+        "preferences": request.preferences or previous_state.get("preferences") or [],
     }
 
     try:

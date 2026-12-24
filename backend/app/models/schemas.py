@@ -20,6 +20,9 @@ class TripPlanRequest(BaseModel):
     end_date: Optional[str] = Field(default=None, description="Trip end date (YYYY-MM-DD).")
     travelers: Optional[int] = Field(default=1, ge=1, description="Number of travelers.")
     budget_usd: Optional[float] = Field(default=None, ge=0, description="Target budget in USD.")
+    budget_inr: Optional[float] = Field(default=None, ge=0, description="Target budget in INR.")
+    preferred_language: str = Field(default="en", description="Preferred response language code.")
+    preferred_currency: str = Field(default="INR", description="Preferred display currency.")
     preferences: Optional[List[str]] = Field(
         default_factory=list,
         description="Travel preferences (e.g., food, culture, adventure, luxury).",

@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 async def search_travel_info(query: str, max_results: int = 5) -> Dict[str, Any]:
     """Search the web for travel research using Tavily API."""
     settings = get_settings()
-    if not settings.tavily_api_key:
+    if not settings.tavily_api_key.strip():
         return {
             "source": "tavily",
             "results": [],
@@ -18,7 +18,7 @@ async def search_travel_info(query: str, max_results: int = 5) -> Dict[str, Any]
         }
 
     def _run_search() -> Dict[str, Any]:
-        client = TavilyClient(api_key=settings.tavily_api_key)
+        client = TavilyClient(api_key=settings.tavily_api_key.strip())
         return client.search(query=query, max_results=max_results, search_depth="basic")
 
     try:

@@ -16,7 +16,7 @@ async def search_flights(
     Returns a structured dict with `flights` list and optional `error` message.
     """
     settings = get_settings()
-    if not settings.aviationstack_api_key:
+    if not settings.aviationstack_api_key.strip():
         return {
             "source": "aviationstack",
             "flights": [],
@@ -24,7 +24,7 @@ async def search_flights(
         }
 
     params: Dict[str, Any] = {
-        "access_key": settings.aviationstack_api_key,
+        "access_key": settings.aviationstack_api_key.strip(),
         "limit": limit,
     }
     if origin_iata and len(origin_iata.strip()) == 3:

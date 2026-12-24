@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Info, Upload, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function SettingsPage({
   profile,
   onSaveProfile,
   onChangeLanguage,
   apiOnline,
+  themePreference,
+  onThemeChange,
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(profile);
@@ -55,6 +58,15 @@ export default function SettingsPage({
         onSubmit={handleSave}
         className="space-y-6 rounded-3xl border border-[#E8DCC8] bg-white p-6 shadow-sm sm:p-8"
       >
+        <section className="space-y-3 border-b border-theme pb-6">
+          <div>
+            <h2 className="font-editorial text-xl font-bold text-theme">Appearance</h2>
+            <p className="mt-1 text-xs text-theme-muted">
+              Choose Light, Dark, or follow your device appearance.
+            </p>
+          </div>
+          <ThemeToggle preference={themePreference} onChange={onThemeChange} />
+        </section>
         <div className="flex flex-wrap items-center gap-5 border-b border-[#E8DCC8] pb-6">
           {draft.avatar_data ? (
             <img

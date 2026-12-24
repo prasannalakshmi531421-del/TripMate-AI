@@ -41,11 +41,16 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` in `backend/` (or project root) and set:
+Copy `.env.example` to `backend/.env` for local development and set:
 - `GROQ_API_KEY`
-- `AVIATIONSTACK_API_KEY`
-- `TAVILY_API_KEY`
-- `POSTGRES_URI` (e.g., `postgresql://postgres:postgres@localhost:5432/tripmate_ai`)
+- `AVIATIONSTACK_API_KEY` to enable live flight lookup
+- `TAVILY_API_KEY` to enable web research
+
+For Render, configure environment variables in the backend web service's **Environment** settings. The local `backend/.env` file is ignored by Git and is not deployed. Set `GROQ_API_KEY` for AI workflows, and set `AVIATIONSTACK_API_KEY` and `TAVILY_API_KEY` to enable live flight data and web research.
+
+PostgreSQL is optional. To persist LangGraph checkpoints across restarts and instances, create a Render PostgreSQL database and link its internal connection URL to the backend service as `DATABASE_URL`. The backend also accepts the legacy `POSTGRES_URI` name. Do not copy a local or example URL into Render; use the URL supplied by the database service. If neither variable is set, or the database is unavailable, the application uses in-memory checkpoints, which are lost on restart and are not shared across instances. Trip summaries and profiles are separately stored in local JSON files and are also ephemeral on Render.
+
+Set `CORS_ORIGINS` on Render to the comma-separated origin(s) of your deployed Vercel frontend, such as `https://your-project.vercel.app`. Include any custom domain or Vercel preview origin that should call this backend.
 
 Start the backend server:
 ```bash
@@ -63,3 +68,5 @@ npm run dev
 Open `http://localhost:5173` in your browser (Vite proxies `/api` and `/health` to `http://localhost:8000`).
 
 For production, `npm run build` outputs to `frontend/dist`, which FastAPI serves automatically at `http://localhost:8000/`.
+
+For the Vercel deployment, set `VITE_API_URL` to `https://tripmate-ai-hj9k.onrender.com` before building. This is also the production fallback in the frontend; local Vite uses its `/api` and `/health` proxy when the variable is unset.
